@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ada-type"
+version = "0.1.0"
+description = "Ada IDE на базе GTK4, Libadwaita и Alire"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["ada_type*"]
+
+[project.scripts]
+ada-type = "ada_type.main:main"
