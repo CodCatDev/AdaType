@@ -18,10 +18,13 @@ jobs:
       - name: Build RPM
         run: |
           mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-          VERSION=${GITHUB_REF_NAME#v}
-          VERSION=${VERSION:-0.1.0}
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION=${GITHUB_REF_NAME#v}
+          else
+            VERSION="0.1.0"
+          fi
           tar --exclude='.git' --transform "s,^,AdaType-$VERSION/," -czf ~/rpmbuild/SOURCES/AdaType-$VERSION.tar.gz .
-          sed -i "s/Version:.*/Version: $VERSION/" packaging/ada-type.spec
+          sed -i "s/^Version:.*/Version: $VERSION/" packaging/ada-type.spec
           rpmbuild -ba packaging/ada-type.spec
           mkdir -p dist-rpm && cp ~/rpmbuild/RPMS/noarch/*.rpm dist-rpm/
       - uses: actions/upload-artifact@v4
@@ -42,8 +45,11 @@ jobs:
       - name: Build DEB
         run: |
           python3 -m build --wheel
-          VERSION=${GITHUB_REF_NAME#v}
-          VERSION=${VERSION:-0.1.0}
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION=${GITHUB_REF_NAME#v}
+          else
+            VERSION="0.1.0"
+          fi
           fpm -s python -t deb \
             --name ada-type \
             --version "$VERSION" \
@@ -75,7 +81,7 @@ jobs:
           useradd -m builder
           chown -R builder:builder .
           cd packaging
-          su builder -c "makepkg -s --noconfirm"
+          su builder -c "makepkg --noconfirm"
           mkdir -p ../dist-arch && cp *.pkg.tar.zst ../dist-arch/
       - uses: actions/upload-artifact@v4
         with:
