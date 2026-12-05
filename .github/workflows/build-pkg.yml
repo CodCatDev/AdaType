@@ -1,0 +1,99 @@
+name: Build Packages (Fedora, Ubuntu, Arch)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-fedora:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: dnf install -y rpm-build python3-devel python3-pip python3-wheel python3-setuptools
+      - name: Build RPM
+        run: |
+          mkdir -p ~/rpmbuild/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          VERSION=${GITHUB_REF_NAME#v}
+          VERSION=${VERSION:-0.1.0}
+          tar --exclude='.git' --transform "s,^,AdaType-$VERSION/," -czf ~/rpmbuild/SOURCES/AdaType-$VERSION.tar.gz .
+          sed -i "s/Version:.*/Version: $VERSION/" packaging/ada-type.spec
+          rpmbuild -ba packaging/ada-type.spec
+          mkdir -p dist-rpm && cp ~/rpmbuild/RPMS/noarch/*.rpm dist-rpm/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fedora-rpm
+          path: dist-rpm/*.rpm
+
+  build-ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools and fpm
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip python3-venv ruby-dev build-essential
+          pip install build
+          sudo gem install fpm
+      - name: Build DEB
+        run: |
+          python3 -m build --wheel
+          VERSION=${GITHUB_REF_NAME#v}
+          VERSION=${VERSION:-0.1.0}
+          fpm -s python -t deb \
+            --name ada-type \
+            --version "$VERSION" \
+            --architecture all \
+            --depends python3-gi \
+            --depends gir1.2-gtk-4.0 \
+            --depends gir1.2-adw-1 \
+            --depends gir1.2-gtksource-5 \
+            --depends gir1.2-vte-3.91 \
+            --python-bin /usr/bin/python3 \
+            --python-install-lib /usr/lib/python3/dist-packages \
+            dist/*.whl
+          mkdir -p dist-deb && mv *.deb dist-deb/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-deb
+          path: dist-deb/*.deb
+
+  build-arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: pacman -Syu --noconfirm base-devel python-build python-installer python-wheel python-setuptools
+      - name: Build Arch PKG
+        run: |
+          useradd -m builder
+          chown -R builder:builder .
+          cd packaging
+          su builder -c "makepkg -s --noconfirm"
+          mkdir -p ../dist-arch && cp *.pkg.tar.zst ../dist-arch/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-pkg
+          path: dist-arch/*.pkg.tar.zst
+
+  release:
+    needs: [build-fedora, build-ubuntu, build-arch]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: Attach packages to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            fedora-rpm/*.rpm
+            ubuntu-deb/*.deb
+            arch-pkg/*.pkg.tar.zst

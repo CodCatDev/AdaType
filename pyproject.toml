@@ -7,6 +7,9 @@ name = "ada-type"
 version = "0.1.0"
 description = "Ada IDE на базе GTK4, Libadwaita и Alire"
 requires-python = ">=3.10"
+dependencies = [
+    "PyGObject>=3.42.0",
+]
 
 [tool.setuptools.packages.find]
 include = ["ada_type*"]

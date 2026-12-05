@@ -1,0 +1,29 @@
+pkgname=ada-type
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lightweight IDE for Ada built with GTK4 and Libadwaita"
+arch=('any')
+url="https://https://github.com/HotdogHF/AdaType"
+license=('Apache-2.0')
+depends=(
+    'python'
+    'python-gobject'
+    'gtk4'
+    'libadwaita'
+    'gtksourceview5'
+    'vte4'
+)
+makedepends=('python-build' 'python-installer' 'python-wheel' 'python-setuptools')
+
+build() {
+    cd "$startdir/.."
+    python -m build --wheel --no-isolation
+}
+
+package() {
+    cd "$startdir/.."
+    python -m installer --destdir="$pkgdir" dist/*.whl
+    if [ -f "org.example.AdaType.desktop" ]; then
+        install -Dm644 org.example.AdaType.desktop "$pkgdir/usr/share/applications/org.example.AdaType.desktop"
+    fi
+}
