@@ -81,8 +81,9 @@ jobs:
           useradd -m builder
           chown -R builder:builder .
           cd packaging
-          su builder -c "makepkg --noconfirm"
+          su builder -c "makepkg -d --noconfirm"
           mkdir -p ../dist-arch && cp *.pkg.tar.zst ../dist-arch/
+
       - uses: actions/upload-artifact@v4
         with:
           name: arch-pkg

@@ -4,6 +4,7 @@ Release:        1%{?dist}
 Summary:        Lightweight IDE for Ada built with GTK4 and Libadwaita
 License:        Apache-2.0
 URL:            https://github.com/HotdogHF/AdaType
+Source0:        AdaType-%{version}.tar.gz
 BuildArch:      noarch
 
 BuildRequires:  python3-devel
