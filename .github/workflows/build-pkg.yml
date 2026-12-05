@@ -26,11 +26,11 @@ jobs:
           tar --exclude='.git' --transform "s,^,AdaType-$VERSION/," -czf ~/rpmbuild/SOURCES/AdaType-$VERSION.tar.gz .
           sed -i "s/^Version:.*/Version: $VERSION/" packaging/ada-type.spec
           rpmbuild -ba packaging/ada-type.spec
-          mkdir -p dist-rpm && cp ~/rpmbuild/RPMS/noarch/*.rpm dist-rpm/
+          mkdir -p dist-packages && cp ~/rpmbuild/RPMS/noarch/*.rpm dist-packages/
       - uses: actions/upload-artifact@v4
         with:
-          name: fedora-rpm
-          path: dist-rpm/*.rpm
+          name: AdaType-packages
+          path: dist-packages/*
 
   build-ubuntu:
     runs-on: ubuntu-latest
@@ -62,11 +62,11 @@ jobs:
             --python-bin /usr/bin/python3 \
             --python-install-lib /usr/lib/python3/dist-packages \
             dist/*.whl
-          mkdir -p dist-deb && mv *.deb dist-deb/
+          mkdir -p dist-packages && mv *.deb dist-packages/
       - uses: actions/upload-artifact@v4
         with:
-          name: ubuntu-deb
-          path: dist-deb/*.deb
+          name: AdaType-packages
+          path: dist-packages/*
 
   build-arch:
     runs-on: ubuntu-latest
@@ -82,12 +82,11 @@ jobs:
           chown -R builder:builder .
           cd packaging
           su builder -c "makepkg -d --noconfirm"
-          mkdir -p ../dist-arch && cp *.pkg.tar.zst ../dist-arch/
-
+          mkdir -p ../dist-packages && cp *.pkg.tar.zst ../dist-packages/
       - uses: actions/upload-artifact@v4
         with:
-          name: arch-pkg
-          path: dist-arch/*.pkg.tar.zst
+          name: AdaType-packages
+          path: dist-packages/*
 
   release:
     needs: [build-fedora, build-ubuntu, build-arch]
@@ -97,10 +96,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
-      - name: Attach packages to Release
+        with:
+          name: AdaType-packages
+          path: release-files
+      - name: Zip all packages
+        run: |
+          cd release-files
+          zip -r ../AdaType-packages.zip .
+      - name: Attach ZIP to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            fedora-rpm/*.rpm
-            ubuntu-deb/*.deb
-            arch-pkg/*.pkg.tar.zst
+          files: AdaType-packages.zip
